@@ -1,0 +1,277 @@
+<div class="container">
+    <!-- Loading State -->
+    <div *ngIf="loading" class="loading-state">
+        <mat-icon class="loading-icon">hourglass_empty</mat-icon>
+        <p class="loading-text">Loading group details...</p>
+    </div>
+
+    <!-- Error State -->
+    <div *ngIf="error" class="error-state">
+        <mat-icon class="error-icon">error_outline</mat-icon>
+        <p class="error-text">{{ error }}</p>
+    </div>
+
+    <div *ngIf="group">
+        <!-- Group Header -->
+        <div class="group-header-wrapper">
+            <button mat-button class="back-button" routerLink="/dashboard">
+                <mat-icon>arrow_back</mat-icon> Back to Dashboard
+            </button>
+            <div class="group-header-content">
+                <div class="header-text">
+                    <h1 class="group-title">
+                        <mat-icon class="title-icon">groups</mat-icon>
+                        {{ group.group?.name }}
+                    </h1>
+                    <div class="invitation-code-section">
+                        <span class="code-label">Invitation Code:</span>
+                        <code class="invitation-code">{{ group.group?.invitation_code }}</code>
+                        <button mat-icon-button class="copy-button" (click)="copyInvitationCode()"
+                            [matTooltip]="codeCopied ? 'Copied!' : 'Copy invitation code'">
+                            <mat-icon>{{ codeCopied ? 'check' : 'content_copy' }}</mat-icon>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons-wrapper">
+            <button mat-raised-button class="add-expense-btn" (click)="toggleExpenseForm()">
+                <mat-icon>add_circle</mat-icon>
+                <span>Add Expense</span>
+            </button>
+            <button mat-raised-button class="settle-up-btn" (click)="toggleSettlementForm()">
+                <mat-icon>payments</mat-icon>
+                <span>Settle Up</span>
+            </button>
+        </div>
+
+        <!-- Add Expense Modal -->
+        <div class="modal-backdrop" *ngIf="showExpenseForm" (click)="toggleExpenseForm()">
+            <div class="modern-modal expense-modal" (click)="$event.stopPropagation()">
+                <button class="modal-close-btn" (click)="toggleExpenseForm()">
+                    <mat-icon>close</mat-icon>
+                </button>
+                <div class="modal-header">
+                    <div class="modal-icon-wrapper expense-icon">
+                        <mat-icon>receipt_long</mat-icon>
+                    </div>
+                    <h2 class="modal-title">Add New Expense</h2>
+                    <p class="modal-subtitle">Split the cost among group members</p>
+                </div>
+                <div class="modal-content">
+                    <form [formGroup]="expenseForm" (ngSubmit)="onExpenseSubmit()" class="modal-form">
+                        <mat-form-field appearance="outline" class="modal-input">
+                            <mat-label>Title</mat-label>
+                            <input matInput formControlName="title" placeholder="e.g., Dinner at restaurant">
+                            <mat-icon matPrefix>title</mat-icon>
+                        </mat-form-field>
+
+                        <mat-form-field appearance="outline" class="modal-input">
+                            <mat-label>Amount</mat-label>
+                            <input matInput type="number" formControlName="amount" placeholder="0.00" step="0.01"
+                                (input)="onSplitTypeChange()">
+                            <mat-icon matPrefix>attach_money</mat-icon>
+                        </mat-form-field>
+
+                        <mat-form-field appearance="outline" class="modal-input">
+                            <mat-label>Split Type</mat-label>
+                            <mat-select formControlName="splitType" (selectionChange)="onSplitTypeChange()">
+                                <mat-option value="equal">Equal Split</mat-option>
+                                <mat-option value="exact">Exact Amounts</mat-option>
+                                <mat-option value="percentage">Percentage</mat-option>
+                            </mat-select>
+                            <mat-icon matPrefix>call_split</mat-icon>
+                        </mat-form-field>
+
+                        <div formArrayName="splits" class="splits-section">
+                            <h4 class="splits-title">Split Details</h4>
+                            <div *ngFor="let split of splits.controls; let i = index" [formGroupName]="i"
+                                class="split-item">
+                                <span class="split-name">{{ split.get('userName')?.value }}</span>
+                                <mat-form-field appearance="outline" class="split-amount-field">
+                                    <mat-label>Amount</mat-label>
+                                    <input matInput type="number" formControlName="amount" step="0.01">
+                                </mat-form-field>
+                            </div>
+                        </div>
+
+                        <button mat-raised-button class="modal-submit-btn expense-submit" type="submit"
+                            [disabled]="expenseForm.invalid">
+                            <mat-icon>add_circle</mat-icon>
+                            <span>Create Expense</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settlement Modal -->
+        <div class="modal-backdrop" *ngIf="showSettlementForm" (click)="toggleSettlementForm()">
+            <div class="modern-modal settlement-modal" (click)="$event.stopPropagation()">
+                <button class="modal-close-btn" (click)="toggleSettlementForm()">
+                    <mat-icon>close</mat-icon>
+                </button>
+                <div class="modal-header">
+                    <div class="modal-icon-wrapper settlement-icon">
+                        <mat-icon>payments</mat-icon>
+                    </div>
+                    <h2 class="modal-title">Record Settlement</h2>
+                    <p class="modal-subtitle">Record a payment between members</p>
+                </div>
+                <div class="modal-content">
+                    <form [formGroup]="settlementForm" (ngSubmit)="onSettlementSubmit()" class="modal-form">
+                        <mat-form-field appearance="outline" class="modal-input">
+                            <mat-label>Pay To</mat-label>
+                            <mat-select formControlName="toUserId">
+                                <mat-option value="">Select member</mat-option>
+                                <mat-option *ngFor="let member of group.members" [value]="member.id">
+                                    {{ member.name }}
+                                </mat-option>
+                            </mat-select>
+                            <mat-icon matPrefix>person</mat-icon>
+                        </mat-form-field>
+
+                        <mat-form-field appearance="outline" class="modal-input">
+                            <mat-label>Amount</mat-label>
+                            <input matInput type="number" formControlName="amount" placeholder="0.00" step="0.01">
+                            <mat-icon matPrefix>attach_money</mat-icon>
+                        </mat-form-field>
+
+                        <button mat-raised-button class="modal-submit-btn settlement-submit" type="submit"
+                            [disabled]="settlementForm.invalid">
+                            <mat-icon>payments</mat-icon>
+                            <span>Record Settlement</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="content-grid">
+            <!-- Balances Card -->
+            <mat-card class="info-card balances-card">
+                <mat-card-header>
+                    <div class="card-header-wrapper">
+                        <mat-icon class="card-icon balance-icon">account_balance_wallet</mat-icon>
+                        <mat-card-title>Balances</mat-card-title>
+                    </div>
+                </mat-card-header>
+                <mat-card-content>
+                    <div *ngIf="loadingBalances" class="loading-content">
+                        <mat-icon class="spinner">autorenew</mat-icon>
+                        <p>Loading balances...</p>
+                    </div>
+                    <div *ngIf="!loadingBalances && balances.length === 0" class="empty-state">
+                        <mat-icon class="empty-icon">balance</mat-icon>
+                        <p>No balances yet</p>
+                    </div>
+
+                    <div *ngIf="!loadingBalances && balances.length > 0" class="balances-list">
+                        <div *ngFor="let balance of balances" class="balance-item" [class]="getBalanceClass(balance.balance)">
+                            <div class="balance-info">
+                                <span class="balance-name">{{ balance.name }}</span>
+                                <span class="balance-status">
+                                    {{ balance.balance > 0 ? 'gets back' : balance.balance < 0 ? 'owes' : 'settled' }}
+                                </span>
+                            </div>
+                            <div class="balance-amount">
+                                <span *ngIf="balance.balance > 0">+</span>{{ balance.balance | number:'1.2-2' }}
+                            </div>
+                        </div>
+                    </div>
+                </mat-card-content>
+            </mat-card>
+
+            <!-- Expenses Card -->
+            <mat-card class="info-card expenses-card">
+                <mat-card-header>
+                    <div class="card-header-wrapper">
+                        <mat-icon class="card-icon expense-icon">receipt_long</mat-icon>
+                        <mat-card-title>Recent Expenses</mat-card-title>
+                    </div>
+                </mat-card-header>
+                <mat-card-content>
+                    <div *ngIf="loadingExpenses" class="loading-content">
+                        <mat-icon class="spinner">autorenew</mat-icon>
+                        <p>Loading expenses...</p>
+                    </div>
+                    <div *ngIf="!loadingExpenses && expenses.length === 0" class="empty-state">
+                        <mat-icon class="empty-icon">receipt</mat-icon>
+                        <p>No expenses yet</p>
+                        <span class="empty-hint">Add your first expense above!</span>
+                    </div>
+
+                    <div *ngIf="!loadingExpenses && expenses.length > 0" class="expenses-list">
+                        <div *ngFor="let expense of expenses; let last = last" class="expense-item">
+                            <div class="expense-main">
+                                <div class="expense-info">
+                                    <div class="expense-title">{{ expense.title }}</div>
+                                    <div class="expense-meta">
+                                        <mat-icon class="meta-icon">person</mat-icon>
+                                        <span>{{ expense.paid_by_name }}</span>
+                                        <mat-icon class="meta-icon">schedule</mat-icon>
+                                        <span>{{ expense.created_at | date:'short' }}</span>
+                                    </div>
+                                    <div class="expense-splits">
+                                        <mat-chip-set>
+                                            <mat-chip *ngFor="let split of expense.splits" class="split-chip">
+                                                {{ split.user_name }}: ${{ split.amount | number:'1.2-2' }}
+                                            </mat-chip>
+                                        </mat-chip-set>
+                                    </div>
+                                </div>
+                                <div class="expense-amount">
+                                    ${{ expense.amount | number:'1.2-2' }}
+                                </div>
+                            </div>
+                            <mat-divider *ngIf="!last"></mat-divider>
+                        </div>
+                    </div>
+                </mat-card-content>
+            </mat-card>
+
+            <!-- Settlement History Card -->
+            <mat-card class="info-card settlements-card">
+                <mat-card-header>
+                    <div class="card-header-wrapper">
+                        <mat-icon class="card-icon settlement-icon">history</mat-icon>
+                        <mat-card-title>Settlement History</mat-card-title>
+                    </div>
+                </mat-card-header>
+                <mat-card-content>
+                    <div *ngIf="loadingSettlements" class="loading-content">
+                        <mat-icon class="spinner">autorenew</mat-icon>
+                        <p>Loading settlements...</p>
+                    </div>
+                    <div *ngIf="!loadingSettlements && settlements.length === 0" class="empty-state">
+                        <mat-icon class="empty-icon">payments</mat-icon>
+                        <p>No settlements yet</p>
+                    </div>
+
+                    <div *ngIf="!loadingSettlements && settlements.length > 0" class="settlements-list">
+                        <div *ngFor="let settlement of settlements; let last = last" class="settlement-item">
+                            <div class="settlement-icon-wrapper">
+                                <mat-icon>payments</mat-icon>
+                            </div>
+                            <div class="settlement-info">
+                                <div class="settlement-text">
+                                    {{ settlement.from_name }} paid {{ settlement.to_name }}
+                                </div>
+                                <div class="settlement-date">
+                                    {{ settlement.settled_at | date:'short' }}
+                                </div>
+                            </div>
+                            <div class="settlement-amount">
+                                ${{ settlement.amount | number:'1.2-2' }}
+                            </div>
+                            <mat-divider *ngIf="!last"></mat-divider>
+                        </div>
+                    </div>
+                </mat-card-content>
+            </mat-card>
+        </div>
+    </div>
+</div>

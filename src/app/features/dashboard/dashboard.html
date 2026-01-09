@@ -1,0 +1,130 @@
+<div class="container">
+    <div class="dashboard-header-wrapper">
+        <div class="dashboard-header-content">
+            <div class="header-text">
+                <h1 class="header-title">
+                    <mat-icon class="header-icon">dashboard</mat-icon>
+                    Dashboard
+                </h1>
+                <p class="header-subtitle">Manage and track your expense groups</p>
+            </div>
+            <button mat-raised-button class="logout-button" (click)="logout()">
+                <mat-icon>logout</mat-icon>
+                Logout
+            </button>
+        </div>
+    </div>
+
+    <div class="action-buttons-wrapper">
+        <button mat-raised-button class="create-group-btn" (click)="toggleCreate()">
+            <mat-icon>add_circle</mat-icon>
+            <span>Create Group</span>
+        </button>
+        <button mat-raised-button class="join-group-btn" (click)="toggleJoin()">
+            <mat-icon>group_add</mat-icon>
+            <span>Join Group</span>
+        </button>
+    </div>
+
+    <div *ngIf="error" class="error-message" style="margin-bottom: 16px; color: #f44336;">
+        {{ error }}
+    </div>
+
+    <!-- Create Group Modal -->
+    <div class="modal-backdrop" *ngIf="showCreateForm" (click)="toggleCreate()">
+        <div class="modern-modal create-modal" (click)="$event.stopPropagation()">
+            <button class="modal-close-btn" (click)="toggleCreate()">
+                <mat-icon>close</mat-icon>
+            </button>
+            <div class="modal-header">
+                <div class="modal-icon-wrapper create-icon">
+                    <mat-icon>add_circle</mat-icon>
+                </div>
+                <h2 class="modal-title">Create New Group</h2>
+                <p class="modal-subtitle">Start tracking expenses with your friends</p>
+            </div>
+            <div class="modal-content">
+                <form [formGroup]="createGroupForm" (ngSubmit)="onCreateSubmit()" class="modal-form">
+                    <mat-form-field appearance="outline" class="modal-input">
+                        <mat-label>Group Name</mat-label>
+                        <input matInput formControlName="name" placeholder="e.g. Hawaii Trip">
+                        <mat-icon matPrefix>groups</mat-icon>
+                    </mat-form-field>
+                    <button mat-raised-button class="modal-submit-btn create-submit" type="submit"
+                        [disabled]="createGroupForm.invalid">
+                        <mat-icon>add_circle</mat-icon>
+                        <span>Create Group</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Join Group Modal -->
+    <div class="modal-backdrop" *ngIf="showJoinForm" (click)="toggleJoin()">
+        <div class="modern-modal join-modal" (click)="$event.stopPropagation()">
+            <button class="modal-close-btn" (click)="toggleJoin()">
+                <mat-icon>close</mat-icon>
+            </button>
+            <div class="modal-header">
+                <div class="modal-icon-wrapper join-icon">
+                    <mat-icon>group_add</mat-icon>
+                </div>
+                <h2 class="modal-title">Join Group</h2>
+                <p class="modal-subtitle">Enter the invite code to join an existing group</p>
+            </div>
+            <div class="modal-content">
+                <form [formGroup]="joinGroupForm" (ngSubmit)="onJoinSubmit()" class="modal-form">
+                    <mat-form-field appearance="outline" class="modal-input">
+                        <mat-label>Invite Code</mat-label>
+                        <input matInput formControlName="code" placeholder="Enter code">
+                        <mat-icon matPrefix>vpn_key</mat-icon>
+                    </mat-form-field>
+                    <button mat-raised-button class="modal-submit-btn join-submit" type="submit"
+                        [disabled]="joinGroupForm.invalid">
+                        <mat-icon>group_add</mat-icon>
+                        <span>Join Group</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Groups Grid -->
+    <div class="groups-grid">
+        <mat-card *ngFor="let group of groups" class="group-card" [routerLink]="['/groups', group.id]">
+            <div class="card-gradient-accent"></div>
+            <mat-card-content class="group-card-content">
+                <div class="group-card-header">
+                    <div class="group-icon-wrapper">
+                        <mat-icon class="group-icon">groups</mat-icon>
+                    </div>
+                    <div class="group-info">
+                        <div class="group-name">{{ group.name }}</div>
+                        <div class="group-meta">
+                            <mat-icon class="meta-icon">calendar_today</mat-icon>
+                            <span>{{ group.created_at | date }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="group-card-footer">
+                    <span class="view-details-text">View Details</span>
+                    <mat-icon class="arrow-icon">arrow_forward</mat-icon>
+                </div>
+            </mat-card-content>
+        </mat-card>
+
+        <div *ngIf="!isLoading && groups.length === 0" style="grid-column: 1/-1; text-align: center; padding: 48px;">
+            <mat-icon
+                style="font-size: 64px; width: 64px; height: 64px; color: var(--text-secondary); opacity: 0.5;">inbox</mat-icon>
+            <h3 style="margin-top: 16px;">No groups yet</h3>
+            <p style="margin-top: 8px; color: var(--text-secondary);">Create one or join an existing group to track
+                expenses.</p>
+        </div>
+
+        <div *ngIf="isLoading"
+            style="grid-column: 1/-1; text-align: center; color: var(--text-secondary); padding: 48px;">
+            Loading groups...
+        </div>
+    </div>
+</div>
